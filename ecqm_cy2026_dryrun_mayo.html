@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CY 2026 Hospital IQR eCQM Reporting Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F6F7F5;
+    --surface:#FFFFFF;
+    --ink:#1C2B2E;
+    --ink-soft:#55636A;
+    --ink-faint:#8A9498;
+    --border:#DBDFDC;
+    --border-soft:#EAEDEA;
+    --teal:#2B5F63;
+    --teal-dim:#E7EFEE;
+    --clay:#A66B2E;
+    --clay-dim:#F5EBDD;
+    --risk-hi:#B3423A;
+    --risk-hi-dim:#FAEAE8;
+    --risk-med:#C77D22;
+    --risk-med-dim:#FBF0DF;
+    --risk-lo:#3C7A5C;
+    --risk-lo-dim:#E8F2ED;
+    --serif:'Source Serif 4', Georgia, serif;
+    --sans:'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --mono:'IBM Plex Mono', 'Courier New', monospace;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--bg); color:var(--ink); font-family:var(--sans);
+    font-size:15px; line-height:1.5;
+  }
+  a{color:var(--teal);}
+
+  /* ---------- Layout shell ---------- */
+  .shell{display:grid; grid-template-columns:220px 1fr; max-width:1280px; margin:0 auto;}
+  @media (max-width:900px){ .shell{grid-template-columns:1fr;} .sidenav{display:none;} }
+
+  .sidenav{
+    position:sticky; top:0; align-self:start; height:100vh; padding:28px 14px 28px 20px;
+    border-right:1px solid var(--border-soft); overflow-y:auto;
+  }
+  .sidenav .brand{font-family:var(--serif); font-weight:600; font-size:15px; color:var(--teal); margin-bottom:2px;}
+  .sidenav .brand-sub{font-size:11px; color:var(--ink-faint); margin-bottom:22px; letter-spacing:.02em;}
+  .sidenav a{display:block; font-size:12.5px; color:var(--ink-soft); text-decoration:none; padding:6px 10px; border-radius:5px; margin-bottom:1px;}
+  .sidenav a:hover{background:var(--teal-dim); color:var(--teal);}
+  .sidenav .navnum{font-family:var(--mono); color:var(--ink-faint); margin-right:6px; font-size:11px;}
+
+  .main{padding:32px 40px 100px; min-width:0;}
+  @media (max-width:900px){ .main{padding:24px 18px 100px;} }
+
+  /* ---------- Header / ramp signature ---------- */
+  .report-head{margin-bottom:8px;}
+  .eyebrow{font-family:var(--mono); font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--teal); margin-bottom:10px;}
+  h1{font-family:var(--serif); font-weight:700; font-size:32px; margin:0 0 8px; line-height:1.15;}
+  .subhead{color:var(--ink-soft); font-size:14.5px; max-width:640px; margin-bottom:26px;}
+
+  .ramp{
+    display:flex; align-items:flex-end; gap:10px; padding:20px 22px 16px; background:var(--surface);
+    border:1px solid var(--border); border-radius:10px; margin-bottom:14px;
+  }
+  .ramp-col{display:flex; flex-direction:column; align-items:center; gap:8px; flex:1;}
+  .ramp-bar{width:100%; border-radius:4px 4px 2px 2px; background:var(--border-soft); position:relative;}
+  .ramp-bar.on{background:var(--teal);}
+  .ramp-count{font-family:var(--mono); font-size:13px; font-weight:600; color:var(--ink);}
+  .ramp-year{font-size:11px; color:var(--ink-faint);}
+  .ramp-year.on{color:var(--teal); font-weight:600;}
+  .ramp-note{font-size:12px; color:var(--ink-soft); padding:0 4px 4px; max-width:520px;}
+
+  .caveat{
+    background:var(--risk-med-dim); border:1px solid #EBC98C; border-left:4px solid var(--risk-med);
+    border-radius:6px; padding:13px 16px; font-size:13px; color:#5C3E10; margin:18px 0 30px; line-height:1.55;
+  }
+  .caveat b{color:#4A3208;}
+
+  section{margin-bottom:44px; scroll-margin-top:20px;}
+  .sec-label{font-family:var(--mono); font-size:11px; color:var(--teal); letter-spacing:.06em; text-transform:uppercase; margin-bottom:4px;}
+  h2{font-family:var(--serif); font-size:22px; font-weight:600; margin:0 0 6px;}
+  .sec-desc{color:var(--ink-soft); font-size:13.5px; margin-bottom:18px; max-width:700px;}
+
+  .card{background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:22px 24px; margin-bottom:16px;}
+
+  /* ---------- Form controls ---------- */
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:16px;}
+  @media (max-width:640px){ .grid2{grid-template-columns:1fr;} }
+  .field{margin-bottom:16px;}
+  .field label{display:block; font-size:12.5px; font-weight:600; color:var(--ink-soft); margin-bottom:6px;}
+  .field input[type=text], .field input[type=number], .field select, .field textarea{
+    width:100%; padding:9px 11px; border:1px solid var(--border); border-radius:6px; font-family:var(--sans);
+    font-size:14px; background:#FCFCFB; color:var(--ink);
+  }
+  .field input:focus, .field select:focus, .field textarea:focus{outline:2px solid var(--teal); outline-offset:1px; border-color:var(--teal);}
+  .radio-row{display:flex; gap:18px; margin-top:4px;}
+  .radio-opt{display:flex; align-items:center; gap:6px; font-size:14px;}
+  .radio-opt input{accent-color:var(--teal);}
+  .hint{font-size:11.5px; color:var(--ink-faint); margin-top:4px;}
+  .hidden{display:none !important;}
+
+  .btn{
+    font-family:var(--sans); font-weight:600; font-size:13px; border:1px solid var(--teal); background:var(--teal);
+    color:#fff; padding:9px 16px; border-radius:6px; cursor:pointer;
+  }
+  .btn:hover{background:#234c4f;}
+  .btn.secondary{background:var(--surface); color:var(--teal);}
+  .btn.small{padding:5px 10px; font-size:12px;}
+
+  .hardship-row{display:grid; grid-template-columns:1fr 1fr auto; gap:10px; align-items:end; margin-bottom:10px;}
+  @media (max-width:640px){ .hardship-row{grid-template-columns:1fr;} }
+
+  /* ---------- Measure picker ---------- */
+  .measure-list{display:flex; flex-direction:column; gap:8px;}
+  .measure-card{
+    display:flex; align-items:flex-start; gap:12px; padding:11px 13px; border:1px solid var(--border-soft);
+    border-radius:7px; background:#FCFCFB;
+  }
+  .measure-card.mandatory{border-color:#C7DAD9; background:var(--teal-dim);}
+  .measure-card input[type=checkbox]{margin-top:3px; accent-color:var(--clay); width:16px; height:16px;}
+  .measure-meta{flex:1;}
+  .measure-code{font-family:var(--mono); font-size:12px; color:var(--ink-soft);}
+  .measure-name{font-weight:600; font-size:13.8px;}
+  .measure-flag{font-size:11.5px; color:var(--ink-faint); margin-top:2px;}
+  .tag{display:inline-block; font-size:10.5px; font-weight:700; letter-spacing:.03em; text-transform:uppercase; padding:2px 7px; border-radius:20px;}
+  .tag.mandatory{background:var(--teal); color:#fff;}
+  .tag.selfsel{background:var(--clay); color:#fff;}
+  .tag.riskadj{background:#EDE7F3; color:#5B4A82; margin-left:6px;}
+  .selfsel-counter{font-size:12.5px; margin-top:10px; font-weight:600;}
+  .selfsel-counter.ok{color:var(--risk-lo);}
+  .selfsel-counter.bad{color:var(--risk-hi);}
+
+  /* ---------- Tables ---------- */
+  table{width:100%; border-collapse:collapse; font-size:13.2px;}
+  th{
+    text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:var(--ink-soft);
+    border-bottom:1.5px solid var(--border); padding:9px 10px; background:#FBFBFA;
+  }
+  td{padding:10px; border-bottom:1px solid var(--border-soft); vertical-align:top;}
+  tr:last-child td{border-bottom:none;}
+  .mono{font-family:var(--mono); font-size:12px;}
+  .status-pill{display:inline-block; font-size:11px; font-weight:700; padding:3px 9px; border-radius:20px;}
+  .status-pill.met{background:var(--risk-lo-dim); color:var(--risk-lo);}
+  .status-pill.gap{background:var(--risk-hi-dim); color:var(--risk-hi);}
+  .status-pill.watch{background:var(--risk-med-dim); color:var(--risk-med);}
+  .table-wrap{overflow-x:auto;}
+
+  .checklist-row{display:flex; align-items:flex-start; gap:10px; padding:10px 0; border-bottom:1px solid var(--border-soft);}
+  .checklist-row:last-child{border-bottom:none;}
+  .checklist-row input{margin-top:4px; accent-color:var(--teal); width:16px; height:16px;}
+  .cl-date{font-family:var(--mono); font-size:11.5px; color:var(--teal); min-width:118px; padding-top:1px;}
+  .cl-body b{font-size:13.6px;}
+  .cl-body p{margin:2px 0 0; font-size:12.6px; color:var(--ink-soft);}
+  .cah-only{border-left:3px solid var(--clay); padding-left:9px;}
+
+  .perf-entry-grid{display:grid; grid-template-columns:1.6fr .9fr .9fr 1.4fr; gap:8px; align-items:center; margin-bottom:6px; font-size:12.8px;}
+  .perf-entry-grid input{padding:6px 8px; border:1px solid var(--border); border-radius:5px; font-size:12.8px; width:100%;}
+  .perf-head{font-weight:600; color:var(--ink-soft); font-size:11px; text-transform:uppercase;}
+
+  .risk-matrix td:nth-child(2), .risk-matrix td:nth-child(3){white-space:nowrap;}
+  .badge{display:inline-block; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:700;}
+  .badge.hi{background:var(--risk-hi-dim); color:var(--risk-hi);}
+  .badge.med{background:var(--risk-med-dim); color:var(--risk-med);}
+  .badge.lo{background:var(--risk-lo-dim); color:var(--risk-lo);}
+
+  .export-bar{
+    position:fixed; bottom:0; left:0; right:0; background:var(--surface); border-top:1px solid var(--border);
+    padding:12px 24px; display:flex; justify-content:flex-end; gap:10px; z-index:50;
+  }
+  footer.foot-note{font-size:11.5px; color:var(--ink-faint); margin:30px 0 90px; max-width:700px;}
+
+  /* ---------- Print ---------- */
+  @media print{
+    .sidenav, .export-bar, .btn, .add-row-btn{display:none !important;}
+    .shell{display:block; max-width:100%;}
+    .main{padding:0 6px;}
+    body{background:#fff;}
+    .card{border:1px solid #ccc; box-shadow:none; break-inside:avoid;}
+    section{break-inside:avoid-page;}
+    table{font-size:11px;}
+    .ramp{break-inside:avoid;}
+    input[type=checkbox]{-webkit-print-color-adjust:exact; print-color-adjust:exact;}
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <nav class="sidenav">
+    <div class="brand">eCQM Planner</div>
+    <div class="brand-sub">CY 2026 · Hospital IQR</div>
+    <a href="#intake"><span class="navnum">00</span>Intake</a>
+    <a href="#step1" class="nav-out hidden"><span class="navnum">01</span>Measure Compliance</a>
+    <a href="#step2" class="nav-out hidden"><span class="navnum">02</span>Deadline Checklist</a>
+    <a href="#step3" class="nav-out hidden"><span class="navnum">03</span>Performance Gap Analysis</a>
+    <a href="#versioning" class="nav-out hidden"><span class="navnum">04</span>Versioning Impact</a>
+    <a href="#risk" class="nav-out hidden"><span class="navnum">05</span>Risk Assessment</a>
+    <a href="#actionitems" class="nav-out hidden"><span class="navnum">06</span>Action Items</a>
+  </nav>
+
+  <main class="main">
+
+    <div class="report-head">
+      <div class="eyebrow">Consultative Planning Tool &middot; by Priyadarshini Ravindran</div>
+      <h1>CY 2026 Hospital IQR eCQM Reporting Planner</h1>
+      <div class="subhead">Scoped to the Calendar Year 2026 eCQM reporting period (affects the FY 2028 payment determination for PPS-participating hospitals, and the FY 2026 Medicare Promoting Interoperability payment determination for Critical Access Hospitals). Complete the intake fields below to generate a measure-by-measure compliance check, submission timeline, gap analysis, and risk assessment.</div>
+    </div>
+
+    <div class="ramp" id="ramp"></div>
+    <div class="ramp-note">CMS is ramping mandatory eCQM volume from 6 (CY2024–CY2025) to 8 in CY2026, 9 in CY2027, and 11 by CY2028. CY2026 is the first year of this step-up and adds two new Hospital Harm measures (severe hypoglycemia and hyperglycemia) to the CMS-selected set.</div>
+
+    <div class="caveat">
+      <b>Regulatory scope &amp; currency caveat.</b> This tool encodes CY 2026 Hospital IQR eCQM requirements as published by CMS via QualityNet / the eCQI Resource Center as of mid-2026 (5 CMS-selected + 3 self-selected eCQMs; submission deadline March 1, 2027, 11:59 p.m. PT). CMS updates these requirements through annual IPPS rulemaking and periodic subregulatory guidance, and can issue exceptions, extensions, or corrections outside that cycle. Treat the figures here as a planning baseline, not a substitute for confirming current specifications directly against QualityNet, the eCQI Resource Center, and your hospital's Hospital Quality Reporting (HQR) account before you finalize submission.
+    </div>
+
+    <div class="caveat" style="border-color:#B7D6D2; border-left-color:var(--teal); background:var(--teal-dim); color:#1B3D40;">
+      <b>Dry run — pre-filled with a verified real facility.</b> This copy is pre-populated with Mayo Clinic Hospital – Rochester (CCN 24-0010), a real, publicly registered Medicare hospital, so the Facility Profile lookup in the generated report has a genuine record to match against instead of returning "not found." CAH, L&amp;D, hardship, and penalty answers are left at sensible defaults for this facility; three self-selected measures are pre-checked so the report generates immediately on load. Edit any field and click "Get consultative feedback" to see it update.
+    </div>
+
+    <!-- ============ INTAKE ============ -->
+    <section id="intake">
+      <div class="sec-label">Step 0</div>
+      <h2>Intake</h2>
+      <div class="sec-desc">Hospital profile and measure selection. Fields marked with an asterisk drive the logic in the sections below.</div>
+
+      <div class="card">
+        <div class="field">
+          <label for="hospNameCCN">Name of Hospital or CCN *</label>
+          <input type="text" id="hospNameCCN" placeholder="e.g., Ridgeline Regional Medical Center or 45-0123" value="Mayo Clinic Hospital - Rochester (CCN 24-0010)">
+        </div>
+
+        <div class="grid2">
+          <div class="field">
+            <label>Critical Access Hospital (CAH)? *</label>
+            <div class="radio-row">
+              <label class="radio-opt"><input type="radio" name="cah" value="yes"> Yes</label>
+              <label class="radio-opt"><input type="radio" name="cah" value="no" checked> No (PPS / IPPS)</label>
+            </div>
+            <div class="hint">Changes payment-determination logic in Steps 2 and 5.</div>
+          </div>
+          <div class="field">
+            <label>Has a Labor &amp; Delivery (L&amp;D) unit? *</label>
+            <div class="radio-row">
+              <label class="radio-opt"><input type="radio" name="ld" value="yes" checked> Yes</label>
+              <label class="radio-opt"><input type="radio" name="ld" value="no"> No</label>
+            </div>
+            <div class="hint">Affects applicability of PC-02 / PC-07.</div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Any prior eCQM/PI hardship exemptions or Extraordinary Circumstances Exceptions (ECEs)?</label>
+          <div class="radio-row">
+            <label class="radio-opt"><input type="radio" name="hardship" value="yes"> Yes</label>
+            <label class="radio-opt"><input type="radio" name="hardship" value="no" checked> No</label>
+          </div>
+        </div>
+        <div id="hardshipDetail" class="hidden" style="margin:6px 0 14px;">
+          <div id="hardshipRows"></div>
+          <button type="button" class="btn secondary small add-row-btn" id="addHardshipRow">+ Add exemption record</button>
+        </div>
+
+        <div class="field">
+          <label>Any Hospital IQR payment penalties (APU reduction) incurred in the past?</label>
+          <div class="radio-row">
+            <label class="radio-opt"><input type="radio" name="penalty" value="yes"> Yes</label>
+            <label class="radio-opt"><input type="radio" name="penalty" value="no" checked> No</label>
+          </div>
+        </div>
+        <div id="penaltyDetail" class="hidden field">
+          <label for="penaltyNote">Brief note (year, program, and driver if known)</label>
+          <textarea id="penaltyNote" rows="2" placeholder="e.g., FY2023 APU reduction — missed CY2021 eCQM submission deadline"></textarea>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="field" style="margin-bottom:6px;">
+          <label>CMS-Selected eCQMs (mandatory — CY 2026, all five required)</label>
+        </div>
+        <div class="measure-list" id="mandatoryList"></div>
+
+        <div class="field" style="margin:20px 0 6px;">
+          <label>Self-selected eCQMs — choose 3 or more from the CY 2026 Available eCQMs table (3 is the CY2026 minimum; hospitals may voluntarily report additional measures)</label>
+        </div>
+        <div class="measure-list" id="selfSelectList"></div>
+        <div class="selfsel-counter" id="selfselCounter"></div>
+      </div>
+
+      <div style="display:flex; align-items:center; gap:14px; margin-top:4px;">
+        <button type="button" class="btn" id="generateBtn">Get consultative feedback</button>
+        <span id="generateHint" style="font-size:12px; color:var(--ink-faint);">Complete the intake above, then generate the report. You can adjust intake answers afterward and regenerate.</span>
+      </div>
+    </section>
+
+    <div id="outputWrap" class="hidden">
+
+    <div class="card" id="hospBlurbCard" style="border-left:4px solid var(--teal);">
+      <div style="font-family:var(--mono); font-size:11px; color:var(--teal); letter-spacing:.06em; text-transform:uppercase; margin-bottom:6px;">Facility Profile</div>
+      <div id="hospBlurb" style="font-size:13.5px; color:var(--ink-soft);">Looking up the facility…</div>
+    </div>
+
+    <!-- ============ STEP 1 ============ -->
+    <section id="step1">
+      <div class="sec-label">Step 1</div>
+      <h2>Measure Compliance Check</h2>
+      <div class="sec-desc">Validates the selected measure set against the CY 2026 minimum reporting requirement (5 CMS-selected + at least 3 self-selected = 8 or more total, four quarters each).</div>
+      <div class="card table-wrap">
+        <table id="step1Table"></table>
+      </div>
+    </section>
+
+    <!-- ============ STEP 2 ============ -->
+    <section id="step2">
+      <div class="sec-label">Step 2</div>
+      <h2>HQR Deadline-Based Checklist &amp; Timeline</h2>
+      <div class="sec-desc">Milestones for the CY 2026 reporting period, sequenced from data-collection start through the March 2027 submission deadline. Items marked <span class="tag mandatory" style="vertical-align:1px;">CAH</span> apply specifically to Critical Access Hospitals.</div>
+      <div class="card" id="step2List"></div>
+    </section>
+
+    <!-- ============ STEP 3 ============ -->
+    <section id="step3">
+      <div class="sec-label">Step 3</div>
+      <h2>Prior Public Data &amp; Measure Considerations</h2>
+      <div class="sec-desc">
+        On generation, the planner attempts an automated lookup of this facility's publicly posted measure data from the CMS Provider Data Catalog using the CCN entered in Intake. Note that CMS publicly posts only a subset of eCQMs (Safe Use of Opioids has been posted on Care Compare since October 2024; most Hospital Harm measures are not publicly posted), and postings lag the reporting period by roughly a year. Where no prior public data is found — or the lookup is unavailable (offline use, network restrictions) — the specification-based considerations below serve as the planning baseline.
+      </div>
+      <div class="card">
+        <div id="lookupStatus" style="font-size:13px; color:var(--ink-soft);">Lookup runs when the report is generated.</div>
+        <div id="lookupResults"></div>
+      </div>
+      <div class="card table-wrap">
+        <div style="font-weight:600; font-size:13.5px; margin-bottom:10px;">Need-to-be-aware considerations from the CMS measure specifications</div>
+        <table id="step3Table"></table>
+      </div>
+    </section>
+
+    <!-- ============ VERSIONING ============ -->
+    <section id="versioning">
+      <div class="sec-label">Step 4</div>
+      <h2>Measure Versioning Impact</h2>
+      <div class="sec-desc">Each selected measure's CY 2026 specification version compared against its CY 2025 baseline, with the major changes to keep in mind for workflow documentation. Exact clause-level diffs are published in the annual eCQM value-set addenda on the eCQI Resource Center.</div>
+      <div class="card table-wrap">
+        <table id="versionTable"></table>
+      </div>
+    </section>
+
+    <!-- ============ RISK ============ -->
+    <section id="risk">
+      <div class="sec-label">Step 5</div>
+      <h2>Risk Assessment</h2>
+      <div class="sec-desc">Composite risk breakdown generated from the intake profile and measure selections above.</div>
+      <div class="card table-wrap">
+        <table class="risk-matrix" id="riskTable"></table>
+      </div>
+    </section>
+
+    <!-- ============ ACTION ITEMS ============ -->
+    <section id="actionitems">
+      <div class="sec-label">Step 6</div>
+      <h2>Action Items</h2>
+      <div class="sec-desc">Deadline-ordered work list synthesized from the Step 2 timeline and the risk factors above, computed against today's date. Priority reflects time remaining, not just importance — an overdue item outranks a higher-impact one that isn't due yet.</div>
+      <div class="card table-wrap">
+        <table id="actionTable"></table>
+      </div>
+    </section>
+
+    </div><!-- /outputWrap -->
+
+    <footer class="foot-note">
+      Built by Priyadarshini Ravindran. Generated by the CY 2026 Hospital IQR eCQM Reporting Planner. Source data: CMS Hospital IQR Program / eCQI Resource Center / QualityNet, CY 2026 Available eCQMs table (Jan 2026) and FY 2026 Hospital IQR Program Guide. This document is a planning aid for internal quality reporting workflow decisions and does not constitute regulatory or legal advice; validate all dates and specifications against QualityNet before submission.
+    </footer>
+
+  </main>
+</div>
+
+<div class="export-bar">
+  <span style="font-size:11.5px; color:var(--ink-faint); align-self:center; margin-right:auto;">Fill in the intake fields, then export a copy for the quality committee.</span>
+  <button class="btn secondary" id="printBtn">Export to PDF</button>
+</div>
+
+<script>
+/* ===================== DATA ===================== */
+const MANDATORY = [
+  {code:'SUO', cms:'CMS506v8', name:'Safe Use of Opioids — Concurrent Prescribing', riskAdj:false, note:'Applies hospital-wide; not dependent on L&D.'},
+  {code:'PC-02', cms:'CMS334v7', name:'Cesarean Birth', riskAdj:false, note:'Requires an obstetric/L&D population.'},
+  {code:'PC-07', cms:'CMS1028v4', name:'Severe Obstetric Complications', riskAdj:true, note:'Requires an obstetric/L&D population.'},
+  {code:'HH-HYPO', cms:'CMS816v5', name:'Hospital Harm — Severe Hypoglycemia', riskAdj:false, note:'New to the CMS-selected set for CY2026.'},
+  {code:'HH-HYPER', cms:'CMS871v5', name:'Hospital Harm — Severe Hyperglycemia', riskAdj:false, note:'New to the CMS-selected set for CY2026.'},
+];
+
+const SELF_SELECT = [
+  {code:'HH-AKI', cms:'CMS832v3', name:'Hospital Harm — Acute Kidney Injury', riskAdj:true},
+  {code:'HH-FI', cms:'CMS1017v2', name:'Hospital Harm — Falls with Injury', riskAdj:true},
+  {code:'HH-RF', cms:'CMS1218v2', name:'Hospital Harm — Postoperative Respiratory Failure', riskAdj:true},
+  {code:'MCS', cms:'CMS986v5', name:'Malnutrition Care Score', riskAdj:false},
+  {code:'VTE-1', cms:'CMS108v14', name:'Venous Thromboembolism Prophylaxis', riskAdj:false, legacy:true},
+  {code:'VTE-2', cms:'CMS190v14', name:'Intensive Care Unit VTE Prophylaxis', riskAdj:false, legacy:true},
+  {code:'STK-2', cms:'CMS104v14', name:'Discharged on Antithrombotic Therapy', riskAdj:false, legacy:true},
+  {code:'STK-3', cms:'CMS71v15', name:'Anticoagulation Therapy for Atrial Fibrillation/Flutter', riskAdj:false, legacy:true},
+  {code:'STK-5', cms:'CMS72v14', name:'Antithrombotic Therapy by End of Hospital Day 2', riskAdj:false, legacy:true},
+  {code:'IP-ExRad', cms:'CMS1074v3', name:'Excessive Radiation Dose/Inadequate Image Quality — Diagnostic CT (Adults)', riskAdj:false},
+  {code:'HH-ORAE', cms:'CMS819v4', name:'Hospital Harm — Opioid-Related Adverse Events', riskAdj:false},
+  {code:'HH-PI', cms:'CMS826v3', name:'Hospital Harm — Pressure Injury', riskAdj:false},
+];
+
+/* Concise CY2025 → CY2026 workflow-documentation notes per measure. */
+const WORKFLOW_NOTES = {
+  'SUO':'v7→v8: opioid/benzodiazepine value sets refreshed — re-verify formulary mappings and keep the discharge-vs-continuing medication distinction documented.',
+  'PC-02':'v6→v7: annual value-set refresh — confirm gestational age and parity still flow as discrete elements from current OB templates.',
+  'PC-07':'v3→v4: risk-variable updates — document which comorbidity elements feed the risk model and who owns their capture.',
+  'HH-HYPO':'v4→v5 and newly mandatory: document both lab and point-of-care glucose feeds and medication-administration timestamp reliability.',
+  'HH-HYPER':'v4→v5 and newly mandatory: document the encounter-start convention, including ED-to-inpatient and observation conversions, since day-windows hinge on it.',
+  'HH-AKI':'v2→v3: creatinine LOINC mappings refreshed — document baseline look-back handling and dialysis/ESRD exclusion sources.',
+  'HH-FI':'New to the CY2026 set: document the discrete fall-event and injury-level capture path (EHR flowsheet, not incident reports).',
+  'HH-RF':'New to the CY2026 set: document procedure timing and postoperative ventilation/reintubation capture with anesthesia and RT owners named.',
+  'MCS':'v4→v5: cohort expanded to ages 18–64 — update dietitian screening workflow documentation for the larger population.',
+  'VTE-1':'v13→v14: prophylaxis and contraindication value sets refreshed — contraindication documentation is the workflow element to re-verify.',
+  'VTE-2':'v13→v14: same as VTE-1, plus document the ICU admission/transfer timestamp convention driving the assessment window.',
+  'STK-2':'v13→v14: discharge antithrombotic value sets refreshed — keep discharge med-reconciliation documentation discrete.',
+  'STK-3':'v14→v15: AF/flutter and anticoagulant value sets refreshed — problem-list hygiene documented alongside the med order.',
+  'STK-5':'v13→v14: arrival-time convention (ED boarding counts) should be explicit in workflow documentation.',
+  'IP-ExRad':'v2→v3: dose structured-report mapping — document the imaging-IT feed and CT exam-category mapping end to end.',
+  'HH-ORAE':'v3→v4: naloxone value set/route handling refreshed — document capture in every administering area and the procedural-sedation exception.',
+  'HH-PI':'v2→v3: document the present-on-admission skin assessment timing window and discrete staging requirement.',
+};
+
+/* Need-to-be-aware considerations: specific CY2025 → CY2026 specification differences,
+   sourced from the CMS Technical Release Notes for the 2026 reporting period (Hospitals - Inpatient, May 2025). */
+const CONSIDERATIONS = {
+  'SUO':'v8 tightens the OUD Denominator Exclusion: patients receiving medication for opioid use disorder must now also have an active OUD diagnosis or a MAT intervention to be excluded (resolves CQM-7018) — expect some previously excluded encounters to enter the denominator. Sickle cell exclusion timing changed to "overlaps day of," and opioid/benzodiazepine value sets had RxNorm additions and deletions.',
+  'PC-02':'v7 is a light update: revised guidance on capturing the last estimated gestational age, one SNOMED code deleted from the Cesarean Birth value set, and one added to Delivery Procedures. Verify gestational age documentation aligns with the updated guidance.',
+  'PC-07':'v4 removes the COVID-19 Denominator Exclusion entirely — the COVID-19 Confirmed, COVID respiratory conditions, and COVID respiratory support value sets are deleted, so COVID patients now stay in the denominator. Numerator logic also dropped "day of" timing: only severe maternal morbidity procedures starting during the delivery encounter count. Note active known issues EKI-43/EKI-44 on the ONC dashboard.',
+  'HH-HYPO':'v5 adds guidance that glucose results in mmol/L must be converted to mg/dL for reporting — confirm unit normalization across lab and point-of-care feeds. Otherwise a technical update year, but newly mandatory status makes first-time validation the priority.',
+  'HH-HYPER':'v5 lowers the blood glucose exclusion threshold from ≥1000 mg/dL to >600 mg/dL for both Denominator and Numerator Exclusions — a substantive logic change affecting which encounters are excluded. The Diabetes value set gained roughly 405 SNOMED codes, and mmol/L-to-mg/dL conversion guidance was added. Newly mandatory.',
+  'HH-AKI':'v3 makes three substantive logic changes: the Numerator now evaluates all serum creatinine values within the encounter (resolving CQM-7220), the dialysis exclusion is measured from start of hospitalization rather than arrival (CQM-7491), and the 0.3 mg/dL-increase definition now requires index and subsequent creatinine within 48 hours of encounter start. Re-test the build against prior-version output.',
+  'HH-FI':'v2 removes four osteoporosis ICD-10 codes from risk adjustment and splits the Abnormal Weight Loss and Malnutrition value set into two separate value sets — risk-variable mapping needs rework, not just refresh. Rank-value examples were removed from the Risk Adjustment header.',
+  'HH-RF':'v2 broadens the acute respiratory failure present-on-admission Denominator Exclusion to any diagnosis, not only a secondary diagnosis (CQM-7128) — this will exclude more encounters. Extubation logic now requires the extubation to start outside the procedural area, blood pH units were corrected, and a new Major Surgical Procedure value set was added.',
+  'MCS':'v5 is a heavy revision: renamed from Global Malnutrition Composite Score to Malnutrition Care Score, Initial Population age expanded from 65+ to 18+ (substantially larger volumes), new Measure Population Exclusions for hospice patients, and logic now prioritizes the most recent nutrition assessment. The dietitian referral definition dropped the "hospital" qualifier and its value set changed.',
+  'VTE-1':'v14 adds guidance that patient refusal is the only nurse-documentable reason for no prophylaxis, clarifies when oral Factor Xa medications count toward the Numerator, removes SCIP references in favor of an explicit Selected Surgery definition, and states no specific VTE risk assessment tool is required. Surgical value sets (hip, knee, neuro, general) had substantial code turnover.',
+  'VTE-2':'v14 carries the same changes as VTE-1 (Factor Xa guidance, nurse-refusal clarification, SCIP removal, surgical value-set turnover), and the ICU timing functions were relocated out of the shared library — vendor builds that referenced the shared VTE library need re-mapping.',
+  'STK-2':'v14 is a value-set year: two RxNorm codes added and two deleted from Antithrombotic Therapy for Ischemic Stroke — verify formulary mappings, especially for newer agents.',
+  'STK-3':'v15 deleted one RxNorm code from Anticoagulant Therapy and one SNOMED code from Atrial Fibrillation or Flutter, and added codes to Atrial Ablation — check problem-list and procedure mappings against the updated sets.',
+  'STK-5':'v14 mirrors STK-2\'s antithrombotic value-set changes; arrival-time-based day-2 timing logic is unchanged, so existing workflow documentation carries forward with a value-set re-verification.',
+  'IP-ExRad':'v3 changes the Initial Population to CT scans occurring during encounters that end during the measurement period (resolving CQM-7387) — encounter-boundary handling in the imaging feed needs re-validation against this harmonized logic.',
+  'HH-ORAE':'v4 renamed and clarified the Numerator definition (non-operating-room opioid and antagonist administration) and deleted one RxNorm code from the Opioid Antagonist value set — confirm naloxone product mappings, especially newer formulations.',
+  'HH-PI':'v3 removes the COVID-19 Denominator Exclusion (the COVID-19 value set is deleted), so COVID patients now remain in the denominator. Definitions were also renamed to clarify that present-on-admission injuries are identified by POA indicator or skin exam — the POA documentation pathway is now explicit in the logic.',
+};
+
+/* Assumed CY2025 (prior-year) spec baselines. Measures new to the CY2026 set have no prior-program baseline. */
+const PREV_VERSION = {
+  'SUO':'CMS506v7', 'PC-02':'CMS334v6', 'PC-07':'CMS1028v3', 'HH-HYPO':'CMS816v4', 'HH-HYPER':'CMS871v4',
+  'HH-AKI':'CMS832v2', 'HH-FI':null, 'HH-RF':null, 'MCS':'CMS986v4',
+  'VTE-1':'CMS108v13', 'VTE-2':'CMS190v13', 'STK-2':'CMS104v13', 'STK-3':'CMS71v14', 'STK-5':'CMS72v13',
+  'IP-ExRad':'CMS1074v2', 'HH-ORAE':'CMS819v3', 'HH-PI':'CMS826v2',
+};
+
+const RAMP = [
+  {year:'CY2024', count:6}, {year:'CY2025', count:6}, {year:'CY2026', count:8, on:true},
+  {year:'CY2027', count:9}, {year:'CY2028', count:11},
+];
+
+const CHECKLIST = [
+  {date:'Jan 1, 2026', title:'CY2026 data collection window opens', body:'Q1 discharges begin accruing toward the four required quarters. Confirm CEHRT build reflects the CY2026 eCQM specification versions (see Step 4) before go-live.'},
+  {date:'Jan 1, 2026', title:'Zero denominator / case threshold logic confirmed', body:'For hospitals without an L&D unit, confirm zero-denominator declarations are configured for PC-02/PC-07 rather than leaving them unreported.'},
+  {date:'Mar 31, 2026', title:'Q1 CY2026 close-out', body:'Reconcile Q1 QRDA Category I file generation; run a test submission if your EHR/vendor supports early validation.'},
+  {date:'Jun 30, 2026', title:'Q2 CY2026 close-out', body:'Mid-year checkpoint — review measure-level performance trends and flag any data-capture gaps early enough to correct workflow before Q3/Q4.'},
+  {date:'Sep 30, 2026', title:'Q3 CY2026 close-out', body:'Begin internal validation dry-run: pull a sample of QRDA files and manually trace back to source documentation.'},
+  {date:'Dec 31, 2026', title:'Q4 CY2026 close-out / data collection ends', body:'All four quarters of data for every selected eCQM (minimum 8) must be complete and internally reconciled.'},
+  {date:'~Feb 2027', date2:true, title:'Internal pre-submission review', body:'Recommend submitting internally at least 15 calendar days ahead of the CMS deadline to leave time to act on HQR feedback reports.'},
+  {date:'Mar 1, 2027', title:'CY2026 eCQM submission deadline', body:'11:59 p.m. Pacific Time via the Hospital Quality Reporting (HQR) Secure Portal. This is the hard submission deadline for the full selected set (QRDA Category I files) — minimum 8, or more if voluntary measures were added.', cah:false},
+  {date:'~Apr 1, 2027', date2:true, title:'ECE / hardship exception request window (if needed)', body:'Extraordinary Circumstances Exception requests tied to the CY2026 reporting period are generally due by April 1 following the end of the calendar year, signed by the CEO or designee.'},
+  {date:'FY2028', date2:true, title:'Payment determination applied (PPS hospitals)', body:'CY2026 eCQM data affects the FY2028 IPPS Annual Payment Update for PPS-participating hospitals.', cah:false, ppsOnly:true},
+  {date:'FY2026', date2:true, title:'Payment determination applied (CAHs)', body:'For Critical Access Hospitals, CY2026 eCQM data affects the FY2026 Medicare Promoting Interoperability Program payment adjustment cycle — not the same FY2028 window PPS hospitals use, and CAHs are not subject to the IPPS APU reduction mechanism at all.', cah:true},
+];
+
+/* ===================== STATE ===================== */
+let state = { cah:'no', ld:'yes', hardship:'no', penalty:'no', hardshipRecords:[], selfSelected:new Set() };
+
+/* ===================== RENDER: RAMP ===================== */
+function renderRamp(){
+  const el = document.getElementById('ramp');
+  const max = 11;
+  el.innerHTML = RAMP.map(r => `
+    <div class="ramp-col">
+      <div class="ramp-count">${r.count}</div>
+      <div class="ramp-bar ${r.on?'on':''}" style="height:${(r.count/max*90)+18}px;"></div>
+      <div class="ramp-year ${r.on?'on':''}">${r.year}</div>
+    </div>`).join('');
+}
+
+/* ===================== RENDER: INTAKE MEASURE PICKERS ===================== */
+function renderMandatory(){
+  document.getElementById('mandatoryList').innerHTML = MANDATORY.map(m => `
+    <div class="measure-card mandatory">
+      <input type="checkbox" checked disabled>
+      <div class="measure-meta">
+        <span class="tag mandatory">Mandatory</span>${m.riskAdj?'<span class="tag riskadj">Risk-adjusted</span>':''}
+        <div class="measure-name">${m.code} — ${m.name}</div>
+        <div class="measure-code">${m.cms}</div>
+        <div class="measure-flag">${m.note}</div>
+      </div>
+    </div>`).join('');
+}
+
+function renderSelfSelect(){
+  document.getElementById('selfSelectList').innerHTML = SELF_SELECT.map(m => `
+    <label class="measure-card" style="cursor:pointer;">
+      <input type="checkbox" data-code="${m.code}" class="ss-check">
+      <div class="measure-meta">
+        <span class="tag selfsel">Self-selected pool</span>${m.riskAdj?'<span class="tag riskadj">Risk-adjusted</span>':''}${m.legacy?'<span class="tag riskadj" style="background:#EDEFE7;color:#5C6650;">Legacy</span>':''}
+        <div class="measure-name">${m.code} — ${m.name}</div>
+        <div class="measure-code">${m.cms}</div>
+      </div>
+    </label>`).join('');
+  document.querySelectorAll('.ss-check').forEach(cb => cb.addEventListener('change', onSelfSelectChange));
+}
+
+function onSelfSelectChange(e){
+  const code = e.target.dataset.code;
+  if(e.target.checked){
+    state.selfSelected.add(code);
+  } else {
+    state.selfSelected.delete(code);
+  }
+  updateCounter();
+  renderAll();
+}
+
+function updateCounter(){
+  const n = state.selfSelected.size;
+  const el = document.getElementById('selfselCounter');
+  el.textContent = n>=3
+    ? `${n} self-selected measure${n===1?'':'s'} chosen — minimum of 3 met` + (n>3 ? ` (${n-3} beyond the CY2026 minimum)` : '.')
+    : `${n} of 3 self-selected measures chosen — select ${3-n} more to meet the CY2026 minimum.`;
+  el.className = 'selfsel-counter ' + (n>=3?'ok':'bad');
+}
+
+/* ===================== HARDSHIP ROWS ===================== */
+let hardshipRowCount = 0;
+function addHardshipRow(prefill){
+  hardshipRowCount++;
+  const id = 'hr'+hardshipRowCount;
+  const wrap = document.createElement('div');
+  wrap.className = 'hardship-row';
+  wrap.id = id;
+  wrap.innerHTML = `
+    <div class="field" style="margin:0;">
+      <label>Program</label>
+      <select class="hr-program">
+        <option value="eCQM ECE">eCQM Extraordinary Circumstances Exception</option>
+        <option value="PI Hardship">Promoting Interoperability Hardship</option>
+        <option value="Other">Other</option>
+      </select>
+    </div>
+    <div class="field" style="margin:0;">
+      <label>Reporting year</label>
+      <input type="text" class="hr-year mono" placeholder="e.g., CY2022">
+    </div>
+    <button type="button" class="btn secondary small" onclick="document.getElementById('${id}').remove(); renderAll();">Remove</button>`;
+  document.getElementById('hardshipRows').appendChild(wrap);
+}
+
+function getHardshipRecords(){
+  return Array.from(document.querySelectorAll('.hardship-row')).map(r => ({
+    program: r.querySelector('.hr-program').value,
+    year: r.querySelector('.hr-year').value.trim(),
+  }));
+}
+
+/* ===================== STEP 1: COMPLIANCE TABLE ===================== */
+function renderStep1(){
+  const ld = state.ld;
+  const rows = [];
+  MANDATORY.forEach(m => {
+    let status = 'met', label='Meets requirement', note = m.note;
+    if((m.code==='PC-02' || m.code==='PC-07') && ld==='no'){
+      status='watch'; label='Requires zero-denominator declaration';
+      note = 'No L&D unit indicated — submit a zero-denominator declaration for all four quarters rather than omitting the measure; omission alone will read as a missing eCQM.';
+    }
+    rows.push({code:m.code, name:m.name, type:'Mandatory', status, label, note});
+  });
+  const selected = SELF_SELECT.filter(m => state.selfSelected.has(m.code));
+  selected.forEach(m => {
+    rows.push({code:m.code, name:m.name, type:'Self-selected', status:'met', label:'Meets requirement', note: m.legacy ? 'Long-standing measure with a stable specification history.' : ''});
+  });
+  const n = state.selfSelected.size;
+  let countStatus = n>=3 ? 'met' : 'gap';
+  let countLabel = n>=3 ? `${5+n} eCQMs selected (minimum of 8 met)` : `${5+n} of 8 minimum eCQMs selected`;
+
+  const table = document.getElementById('step1Table');
+  table.innerHTML = `
+    <tr><th>Code</th><th>Measure</th><th>Type</th><th>Status</th><th>Note</th></tr>
+    ${rows.map(r => `<tr>
+      <td class="mono">${r.code}</td><td>${r.name}</td><td>${r.type}</td>
+      <td><span class="status-pill ${r.status}">${r.label}</span></td>
+      <td>${r.note||'—'}</td>
+    </tr>`).join('')}
+    <tr><td colspan="3"><b>Overall CY2026 requirement</b></td>
+      <td><span class="status-pill ${countStatus}">${countLabel}</span></td>
+      <td>${n>=3 ? `Minimum of 5 mandatory + 3 self-selected is met.${n>3 ? ` ${n-3} measure(s) beyond the minimum are voluntary — all must still be reported for all four quarters once selected.` : ''}` : 'CY2026 requires a minimum of 3 self-selected eCQMs in addition to the 5 CMS-selected measures — finalize selection in Intake.'}</td>
+    </tr>`;
+}
+
+/* ===================== STEP 2: CHECKLIST ===================== */
+function renderStep2(){
+  const cah = state.cah === 'yes';
+  const items = CHECKLIST.filter(c => {
+    if(c.cah === true) return cah;
+    if(c.ppsOnly) return !cah;
+    return true;
+  });
+  document.getElementById('step2List').innerHTML = items.map((c,i) => `
+    <div class="checklist-row ${c.cah?'cah-only':''}">
+      <input type="checkbox" id="cl${i}">
+      <div class="cl-date">${c.date}</div>
+      <div class="cl-body">
+        <label for="cl${i}"><b>${c.title}</b>${c.cah?' <span class="tag selfsel" style="vertical-align:1px;">CAH</span>':''}</label>
+        <p>${c.body}</p>
+      </div>
+    </div>`).join('');
+}
+
+/* ===================== FACILITY BLURB LOOKUP ===================== */
+async function fetchHospitalBlurb(){
+  const el = document.getElementById('hospBlurb');
+  const raw = (document.getElementById('hospNameCCN').value || '').trim();
+  if(!raw){
+    el.textContent = 'No hospital name or CCN entered in Intake — enter one and regenerate to pull the facility profile from CMS Hospital General Information.';
+    return;
+  }
+  el.textContent = 'Looking up "' + raw + '" in the CMS Provider Data Catalog…';
+  const ccn = getCCN();
+  // Hospital General Information dataset (CMS Provider Data Catalog)
+  const base = 'https://data.cms.gov/provider-data/api/1/datastore/query/xubh-q36u/0';
+  let url;
+  if(ccn){
+    url = base + '?conditions%5B0%5D%5Bproperty%5D=facility_id&conditions%5B0%5D%5Bvalue%5D=' + ccn + '&conditions%5B0%5D%5Boperator%5D=%3D&limit=1';
+  } else {
+    const nameOnly = raw.replace(/ccn:?\s*/i,'').trim();
+    url = base + '?conditions%5B0%5D%5Bproperty%5D=facility_name&conditions%5B0%5D%5Bvalue%5D=' + encodeURIComponent(nameOnly) + '&conditions%5B0%5D%5Boperator%5D=contains&limit=3';
+  }
+  try{
+    const resp = await fetch(url, {headers:{'Accept':'application/json'}});
+    if(!resp.ok) throw new Error('HTTP ' + resp.status);
+    const data = await resp.json();
+    const results = data.results || [];
+    if(results.length === 0){
+      el.innerHTML = 'No matching facility found in CMS Hospital General Information for "' + raw + '". Check the CCN or exact name at the <a href="https://data.cms.gov/provider-data/topics/hospitals" target="_blank" rel="noopener">Provider Data Catalog</a>. The report below is generated from the intake answers as entered.';
+      return;
+    }
+    const h = results[0];
+    const isCAHListed = (h.hospital_type || '').toLowerCase().includes('critical access');
+    const intakeCAH = state.cah === 'yes';
+    const piField = h.meets_criteria_for_promoting_interoperability_of_ehrs || h.meets_criteria_for_meaningful_use_of_ehrs || '';
+    const piMet = (piField+'').toUpperCase() === 'Y' || (piField+'').toLowerCase() === 'true';
+
+    let blurb = '<b style="color:var(--ink);">' + (h.facility_name || raw) + '</b>' +
+      (h.facility_id ? ' <span class="mono">(CCN ' + h.facility_id + ')</span>' : '') +
+      ' — ' + [h.city_town || h.city, h.state].filter(Boolean).join(', ') + '. ' +
+      (h.hospital_type ? h.hospital_type + ', ' : '') +
+      (h.hospital_ownership ? (h.hospital_ownership.toLowerCase()) + ' ownership' : '') + '. ';
+
+    const notes = [];
+    if(piField !== ''){
+      notes.push(piMet
+        ? 'CMS lists this facility as meeting the Promoting Interoperability EHR criteria — consistent with the CEHRT foundation eCQM reporting requires.'
+        : 'CMS does not list this facility as meeting the Promoting Interoperability EHR criteria in the current posting — verify CEHRT status before planning eCQM submission, as certified EHR technology is a prerequisite.');
+    }
+    if(h.hospital_overall_rating && h.hospital_overall_rating !== 'Not Available'){
+      notes.push('Current CMS overall star rating: ' + h.hospital_overall_rating + ' of 5 (context only — the star rating draws on a broader measure set than eCQMs).');
+    }
+    if(isCAHListed !== intakeCAH){
+      notes.push('<span class="status-pill gap">Intake mismatch</span> CMS lists the facility type as "' + (h.hospital_type||'unknown') + '", which conflicts with the CAH answer given in Intake. The payment-determination logic in Steps 2 and 5 follows the intake answer — correct whichever is wrong and regenerate.');
+    } else {
+      notes.push('Facility type in the CMS listing is consistent with the CAH answer given in Intake.');
+    }
+    if(results.length > 1 && !ccn){
+      notes.push('Note: ' + results.length + ' facilities matched this name; showing the first. Enter the CCN for an exact match.');
+    }
+    el.innerHTML = blurb + notes.join(' ');
+  } catch(err){
+    el.innerHTML = 'Facility lookup unavailable in this browser session — most likely because the CMS Provider Data Catalog does not grant cross-origin API access to a page opened directly from a local file. This is a browser security restriction, not a fault in the intake data (Mayo Clinic Hospital – Rochester, CCN 24-0010, is a real registered facility). It sometimes succeeds if the file is served from a local web server instead of opened by double-click (address bar reads <span class="mono">http://localhost/…</span> rather than <span class="mono">file://…</span>), but CMS may not permit this API to be queried from arbitrary origins at all. The report below is generated from the intake answers as entered; check the facility manually at the <a href="https://data.cms.gov/provider-data/topics/hospitals" target="_blank" rel="noopener">Provider Data Catalog</a> or <a href="https://www.medicare.gov/care-compare/" target="_blank" rel="noopener">Care Compare</a>.';
+  }
+}
+
+/* ===================== STEP 3: PUBLIC DATA LOOKUP + CONSIDERATIONS ===================== */
+function allSelectedMeasures(){
+  return [...MANDATORY, ...SELF_SELECT.filter(m => state.selfSelected.has(m.code))];
+}
+
+function getCCN(){
+  const raw = (document.getElementById('hospNameCCN').value || '');
+  const m = raw.replace(/-/g,'').match(/\b(\d{6})\b/);
+  return m ? m[1] : null;
+}
+
+function renderConsiderations(foundCodes){
+  const rows = allSelectedMeasures();
+  const table = document.getElementById('step3Table');
+  table.innerHTML = `<tr><th>Code</th><th>Measure</th><th>Prior public data</th><th>Need-to-be-aware consideration (per CMS spec)</th></tr>
+    ${rows.map(m => `<tr>
+      <td class="mono">${m.code}</td>
+      <td>${m.name}</td>
+      <td>${foundCodes && foundCodes.has(m.code) ? '<span class="status-pill met">Public posting found</span>' : '<span class="status-pill watch">None found — plan from spec</span>'}</td>
+      <td style="background:var(--clay-dim); border-radius:4px;">${CONSIDERATIONS[m.code] || 'Review the current CMS specification and value sets on the eCQI Resource Center before build.'}</td>
+    </tr>`).join('')}`;
+}
+
+async function lookupPriorData(){
+  const statusEl = document.getElementById('lookupStatus');
+  const resultsEl = document.getElementById('lookupResults');
+  resultsEl.innerHTML = '';
+  const ccn = getCCN();
+  if(!ccn){
+    statusEl.innerHTML = 'No 6-digit CCN detected in the Intake field — enter a CCN (e.g., 450123) and regenerate to attempt the public-data lookup. Showing specification-based considerations for the full selected set.';
+    renderConsiderations(null);
+    return;
+  }
+  statusEl.textContent = 'Querying the CMS Provider Data Catalog for CCN ' + ccn + '…';
+  try{
+    // Timely and Effective Care - Hospital dataset (includes the publicly posted Safe Use of Opioids eCQM and related process measures)
+    const url = 'https://data.cms.gov/provider-data/api/1/datastore/query/yv7e-xnih/0?conditions%5B0%5D%5Bproperty%5D=facility_id&conditions%5B0%5D%5Bvalue%5D=' + ccn + '&conditions%5B0%5D%5Boperator%5D=%3D&limit=200';
+    const resp = await fetch(url, {headers:{'Accept':'application/json'}});
+    if(!resp.ok) throw new Error('HTTP ' + resp.status);
+    const data = await resp.json();
+    const rows = (data.results || []).filter(r => {
+      const id = (r.measure_id || '').toUpperCase();
+      return id.includes('OPIOID') || id.startsWith('PC') || id.includes('SAFE_USE');
+    });
+    if(rows.length === 0){
+      statusEl.innerHTML = 'Lookup completed for CCN ' + ccn + ': no publicly posted results matching the selected eCQM set were found in the Provider Data Catalog. This is expected for most Hospital Harm measures, which CMS does not publicly post. Verify manually at <a href="https://www.medicare.gov/care-compare/" target="_blank" rel="noopener">Care Compare</a> if desired; specification-based considerations below are the planning baseline.';
+      renderConsiderations(null);
+      return;
+    }
+    const foundCodes = new Set();
+    rows.forEach(r => {
+      const id = (r.measure_id||'').toUpperCase();
+      if(id.includes('OPIOID') || id.includes('SAFE_USE')) foundCodes.add('SUO');
+      if(id.startsWith('PC')) { foundCodes.add('PC-02'); }
+    });
+    statusEl.textContent = 'Lookup completed for CCN ' + ccn + ' — ' + rows.length + ' publicly posted result(s) found:';
+    resultsEl.innerHTML = '<table style="margin-top:10px;"><tr><th>Measure ID</th><th>Posted result</th><th>Period</th></tr>' +
+      rows.map(r => `<tr><td class="mono">${r.measure_id||'—'}</td><td>${r.score||r.measure_response||'—'}</td><td class="mono">${(r.start_date||'')} – ${(r.end_date||'')}</td></tr>`).join('') + '</table>' +
+      '<div style="font-size:12px; color:var(--ink-soft); margin-top:8px;">Public postings lag the underlying reporting period by roughly a year and cover only the eCQMs CMS publicly posts. Compare against internal rates before treating as a baseline.</div>';
+    renderConsiderations(foundCodes);
+  } catch(err){
+    statusEl.innerHTML = 'Automated lookup unavailable in this browser session — most likely a cross-origin (CORS) restriction on the CMS Provider Data Catalog API when queried from a locally opened file, rather than a data or logic problem. You can check manually at <a href="https://www.medicare.gov/care-compare/" target="_blank" rel="noopener">Care Compare</a> or the <a href="https://data.cms.gov/provider-data/topics/hospitals" target="_blank" rel="noopener">Provider Data Catalog</a>. Specification-based considerations below are the planning baseline and do not depend on this lookup succeeding.';
+    renderConsiderations(null);
+  }
+}
+
+function renderStep3(){
+  renderConsiderations(null);
+  lookupPriorData();
+}
+
+/* ===================== STEP 4: VERSIONING ===================== */
+function versioningAssessment(m){
+  const prev = PREV_VERSION[m.code];
+  const isNewMandatory = m.code==='HH-HYPO' || m.code==='HH-HYPER';
+  if(prev === null){
+    return {baseline:'Not in CY2025 set', flag:'<span class="status-pill gap">New to CY2026 — new build</span>',
+      note:'No prior-program baseline exists; treat as a first-time implementation with full value-set and logic validation.'};
+  }
+  if(isNewMandatory){
+    return {baseline:prev, flag:'<span class="status-pill gap">Version updated + newly mandatory</span>',
+      note:'Annual spec update from the CY2025 baseline, and first year in the CMS-selected (mandatory) set — review the spec diff even if reported as self-selected previously.'};
+  }
+  return {baseline:prev, flag:'<span class="status-pill watch">Version updated — review spec diff</span>',
+    note:'Standard annual specification update from the assumed CY2025 baseline; verify value-set and logic changes before Q1 go-live.'};
+}
+
+function renderVersioning(){
+  const rows = allSelectedMeasures();
+  const table = document.getElementById('versionTable');
+  table.innerHTML = `<tr><th>Code</th><th>CY2026 spec</th><th>CY2025 baseline</th><th>Flag</th><th>Workflow documentation — keep in mind</th></tr>
+    ${rows.map(m => {
+      const a = versioningAssessment(m);
+      return `
+      <tr>
+        <td class="mono">${m.code}</td>
+        <td class="mono">${m.cms}</td>
+        <td class="mono">${a.baseline}</td>
+        <td>${a.flag}</td>
+        <td style="background:var(--clay-dim); border-radius:4px; font-size:12.6px;">${WORKFLOW_NOTES[m.code] || 'Review the CY2026 spec and value-set addendum on the eCQI Resource Center and update workflow documentation accordingly.'}</td>
+      </tr>`;}).join('')}`;
+}
+
+/* ===================== STEP 5: RISK MATRIX ===================== */
+function renderRisk(){
+  const risks = [];
+  const cah = state.cah==='yes';
+  const ld = state.ld==='no';
+  const n = state.selfSelected.size;
+  const riskAdjCount = allSelectedMeasures().filter(m=>m.riskAdj).length;
+  const legacyCount = allSelectedMeasures().filter(m=>m.legacy).length;
+
+  risks.push({
+    factor:'Incomplete measure set at reporting-period start',
+    likelihood: n<3 ? 'High' : 'Low', impact:'High',
+    mitigation: n<3 ? `Finalize at least ${3-n} more self-selected measure(s) now — CY2026 requires the full selected set to run identically across all four quarters; a mid-year change is not permitted.` : `Minimum measure set is complete (${5+n} total selected); lock the build and proceed to CEHRT configuration.${n>3 ? ' Confirm the extra voluntary measure(s) are worth the added build/audit surface before committing to a full year of reporting on them.' : ''}`,
+  });
+
+  risks.push({
+    factor:'PC-02 / PC-07 applicability without an L&D unit',
+    likelihood: ld ? 'Medium' : 'Low', impact: ld ? 'Medium' : 'Low',
+    mitigation: ld ? 'Configure zero-denominator declarations for both measures in the EHR/vendor tool now, and confirm this with your submission vendor — an unreported (blank) measure reads as noncompliant, not exempt.' : 'Not applicable — hospital reports an L&D-eligible population.',
+  });
+
+  risks.push({
+    factor:'Newly-added mandatory measures (HH-HYPO, HH-HYPER) — first year in the CMS-selected set',
+    likelihood:'Medium', impact:'Medium',
+    mitigation:'Treat both as new builds regardless of internal familiarity with other Hospital Harm measures. Validate hypo/hyperglycemia value-set mapping and lab-result capture early; these were optional/self-selected in prior years for many hospitals and may not have production-tested workflows.',
+  });
+
+  risks.push({
+    factor:'Risk-adjusted measures in the selected set',
+    likelihood: riskAdjCount>0 ? 'Medium' : 'Low', impact:'Medium',
+    mitigation: riskAdjCount>0 ? `${riskAdjCount} risk-adjusted measure(s) selected (e.g., PC-07 and/or Hospital Harm risk-adjusted variants). These require complete comorbidity/risk-variable capture, not just the numerator/denominator event — confirm coding completeness feeds the eCQM logic, not just DRG assignment.` : 'No risk-adjusted measures in the current selection.',
+  });
+
+  risks.push({
+    factor:'Legacy self-selected measures (STK/VTE family)',
+    likelihood: legacyCount>0 ? 'Low-Medium' : 'Low', impact: legacyCount>0 ? 'Medium (forward-looking)' : 'Low',
+    mitigation: legacyCount>0 ? 'These measures have long, stable specification histories and are typically lower build risk in-year. The forward-looking risk is retirement: CMS has previously retired legacy stroke/VTE-family eCQMs (e.g., ED-2, STK-6) from the program with limited notice. Selecting them for CY2026 is reasonable, but do not assume they will remain available as self-selected options in CY2027–CY2028 as the mandatory count rises to 9–11 — revisit this choice each rulemaking cycle rather than defaulting to it.' : 'No legacy STK/VTE measures currently selected.',
+  });
+
+  risks.push({
+    factor:'Prior hardship exemption / ECE history',
+    likelihood: state.hardship==='yes' ? 'Medium' : 'Low', impact: state.hardship==='yes' ? 'Medium' : 'Low',
+    mitigation: state.hardship==='yes' ? 'A documented exemption history does not itself increase audit selection probability, but it does mean CMS/your validation contractor has a paper trail for this facility — keep the original ECE approval letters on file and ensure the underlying issue that triggered the prior exemption (e.g., EHR transition, natural disaster) is fully resolved for CY2026 so it is not repeated as a preventable gap.' : 'No prior exemption history on file.',
+  });
+
+  risks.push({
+    factor:'Prior payment penalty history',
+    likelihood: state.penalty==='yes' ? 'Medium' : 'Low', impact: state.penalty==='yes' ? 'High' : 'Low',
+    mitigation: state.penalty==='yes' ? 'Prioritize the internal pre-submission review milestone (Step 2) and consider a mid-year (Q2) internal audit dry-run given the prior APU impact — a second consecutive miss compounds both the financial and public-reporting consequences.' : 'No prior penalty on file; maintain current submission cadence.',
+  });
+
+  risks.push({
+    factor: cah ? 'CAH payment-determination timing mismatch' : 'PPS Annual Payment Update exposure',
+    likelihood:'Low', impact: cah ? 'Medium' : 'High',
+    mitigation: cah
+      ? 'As a CAH, this facility is not subject to the IPPS APU 1/4 reduction that applies to PPS hospitals. CY2026 eCQM data instead affects the FY2026 Medicare Promoting Interoperability Program payment adjustment cycle for this CAH — confirm this timeline with your MBQIP/PI coordinator, since it runs on a different clock than the FY2028 PPS cycle referenced elsewhere in CMS materials.'
+      : 'Missing the March 1, 2027 submission deadline or failing to meet the minimum 8-measure requirement exposes the hospital to a one-quarter reduction in the FY2028 Annual Payment Update. Build in the ~15-day internal buffer noted in Step 2.',
+  });
+
+  const badge = (lvl) => {
+    const l = lvl.toLowerCase();
+    const cls = l.includes('high') ? 'hi' : (l.includes('low') && !l.includes('medium')) ? 'lo' : 'med';
+    return `<span class="badge ${cls}">${lvl}</span>`;
+  };
+
+  document.getElementById('riskTable').innerHTML = `
+    <tr><th>Risk factor</th><th>Likelihood</th><th>Impact</th><th>Mitigation</th></tr>
+    ${risks.map(r => `<tr><td>${r.factor}</td><td>${badge(r.likelihood)}</td><td>${badge(r.impact)}</td><td>${r.mitigation}</td></tr>`).join('')}`;
+}
+
+/* ===================== ACTION ITEMS ===================== */
+function parseChecklistDate(str){
+  const cleaned = str.replace('~','').trim();
+  if(/^FY ?\d{4}$/i.test(cleaned)) return null; // payment-determination rows aren't actionable deadlines
+  const d = new Date(cleaned);
+  return isNaN(d.getTime()) ? null : d;
+}
+
+function priorityFor(days){
+  if(days < 0) return {label:'Overdue', cls:'hi'};
+  if(days <= 30) return {label:'Immediate', cls:'hi'};
+  if(days <= 90) return {label:'Near-term', cls:'med'};
+  return {label:'Upcoming', cls:'lo'};
+}
+
+function renderActionItems(){
+  const now = new Date();
+  const cah = state.cah === 'yes';
+  const n = state.selfSelected.size;
+  const items = [];
+
+  CHECKLIST.filter(c => (c.cah === true ? cah : (c.ppsOnly ? !cah : true))).forEach(c => {
+    const d = parseChecklistDate(c.date);
+    if(!d) return;
+    items.push({date:d, action:c.title, rationale:c.body, owner: c.title.toLowerCase().includes('submission') || c.title.toLowerCase().includes('ece') ? 'Quality reporting lead' : c.title.toLowerCase().includes('build') || c.title.toLowerCase().includes('collection') ? 'IT / EHR build team' : 'Quality committee'});
+  });
+
+  const q1Close = new Date('Mar 31, 2026');
+  const dataStart = new Date('Jan 1, 2026');
+  const preSubmission = new Date('Feb 14, 2027');
+
+  if(n < 3){
+    items.push({date:now, action:`Finalize ${3-n} more self-selected measure(s)`, rationale:'CY2026 requires a minimum of 3 self-selected eCQMs; the same set must run identically across all four quarters once locked.', owner:'Quality committee'});
+  }
+  ['HH-HYPO','HH-HYPER'].forEach(code => {
+    if(MANDATORY.some(m=>m.code===code)){
+      items.push({date: now > dataStart ? now : dataStart, action:`Validate the ${code} build end-to-end before relying on it for a full quarter`, rationale:'Newly mandatory for CY2026 — no prior-program baseline exists at most hospitals, so a build error can run undetected for a full quarter if not caught early.', owner:'IT / EHR build team'});
+    }
+  });
+  if(state.ld === 'no'){
+    items.push({date: now > dataStart ? now : dataStart, action:'Confirm zero-denominator declarations are configured for PC-02 and PC-07', rationale:'Without an L&D unit, these mandatory measures must be actively declared as zero-denominator each quarter — an unreported (blank) measure reads as noncompliant, not exempt.', owner:'IT / EHR build team'});
+  }
+  const legacyGapItems = allSelectedMeasures().filter(m => m.legacy);
+  if(legacyGapItems.length){
+    items.push({date: now > q1Close ? now : q1Close, action:'Re-validate legacy self-selected measure(s): ' + legacyGapItems.map(m=>m.code).join(', '), rationale:'Long-stable specs still receive annual value-set updates; confirm the current-year build rather than assuming a prior validated build still applies.', owner:'IT / EHR build team'});
+  }
+  if(state.hardship === 'yes'){
+    items.push({date: now > q1Close ? now : q1Close, action:'Confirm the root cause behind the prior hardship exemption/ECE is fully resolved for CY2026', rationale:'A repeat gap tied to the same underlying issue is harder to justify in a future exception request and invites closer audit scrutiny.', owner:'Compliance / quality committee'});
+  }
+  if(state.penalty === 'yes'){
+    items.push({date: now > preSubmission ? now : preSubmission, action:'Name a backup submitter with active HQR credentials ahead of the deadline', rationale:'Given the prior APU penalty on record, a second missed or incomplete submission compounds both the financial and public-reporting consequences.', owner:'Quality reporting lead'});
+  }
+
+  items.forEach(it => { it.days = Math.round((it.date - now) / 86400000); });
+  items.sort((a,b) => a.date - b.date);
+
+  const table = document.getElementById('actionTable');
+  if(items.length === 0){
+    table.innerHTML = '<tr><td>No dated action items — complete Intake and generate the report to populate this list.</td></tr>';
+    return;
+  }
+  table.innerHTML = `<tr><th>Priority</th><th>Target date</th><th>Action item</th><th>Owner</th><th>Why it matters</th></tr>
+    ${items.map(it => {
+      const p = priorityFor(it.days);
+      const dateLabel = it.date.toLocaleDateString('en-US', {year:'numeric', month:'short', day:'numeric'});
+      const daysLabel = it.days < 0 ? `${Math.abs(it.days)}d overdue` : it.days === 0 ? 'today' : `${it.days}d out`;
+      return `<tr>
+        <td><span class="badge ${p.cls}">${p.label}</span><div style="font-size:11px; color:var(--ink-faint); margin-top:3px;">${daysLabel}</div></td>
+        <td class="mono">${dateLabel}</td>
+        <td>${it.action}</td>
+        <td style="white-space:nowrap; font-size:12.5px; color:var(--ink-soft);">${it.owner}</td>
+        <td>${it.rationale}</td>
+      </tr>`;
+    }).join('')}`;
+}
+
+/* ===================== WIRE-UP ===================== */
+let reportGenerated = false;
+
+function renderAll(){
+  if(!reportGenerated) return;
+  renderStep1();
+  renderStep2();
+  renderStep3();
+  renderVersioning();
+  renderRisk();
+  renderActionItems();
+}
+
+function generateReport(opts){
+  opts = opts || {};
+  reportGenerated = true;
+  fetchHospitalBlurb();
+  renderStep1();
+  renderStep2();
+  renderStep3();
+  renderVersioning();
+  renderRisk();
+  renderActionItems();
+  document.getElementById('outputWrap').classList.remove('hidden');
+  document.querySelectorAll('.nav-out').forEach(a => a.classList.remove('hidden'));
+  document.getElementById('generateBtn').textContent = 'Get consultative feedback';
+  document.getElementById('generateHint').textContent = 'Report updated from the current intake answers.';
+  if(!opts.silent) document.getElementById('step1').scrollIntoView({behavior:'smooth'});
+}
+
+document.getElementById('generateBtn').addEventListener('click', generateReport);
+
+document.querySelectorAll('input[name=cah]').forEach(r => r.addEventListener('change', e => { state.cah = e.target.value; renderAll(); }));
+document.querySelectorAll('input[name=ld]').forEach(r => r.addEventListener('change', e => { state.ld = e.target.value; renderAll(); }));
+document.querySelectorAll('input[name=penalty]').forEach(r => r.addEventListener('change', e => {
+  state.penalty = e.target.value;
+  document.getElementById('penaltyDetail').classList.toggle('hidden', e.target.value !== 'yes');
+  renderAll();
+}));
+document.querySelectorAll('input[name=hardship]').forEach(r => r.addEventListener('change', e => {
+  state.hardship = e.target.value;
+  document.getElementById('hardshipDetail').classList.toggle('hidden', e.target.value !== 'yes');
+  if(e.target.value === 'yes' && document.querySelectorAll('.hardship-row').length===0){ addHardshipRow(); }
+  renderAll();
+}));
+document.getElementById('addHardshipRow').addEventListener('click', () => addHardshipRow());
+document.getElementById('printBtn').addEventListener('click', () => window.print());
+
+/* ===================== INIT ===================== */
+renderRamp();
+renderMandatory();
+renderSelfSelect();
+
+/* --- DRY RUN PRE-FILL: Mayo Clinic Hospital - Rochester (verified real CCN 240010) --- */
+['HH-AKI','VTE-1','STK-3'].forEach(code => {
+  const cb = document.querySelector(`.ss-check[data-code="${code}"]`);
+  if(cb){ cb.checked = true; state.selfSelected.add(code); }
+});
+updateCounter();
+generateReport({silent:true});
+</script>
+</body>
+</html>
